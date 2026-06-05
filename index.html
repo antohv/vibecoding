@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Negra</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #48190d;
+      color: #f4e4d5;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    #background {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.06), transparent 20%),
+                  radial-gradient(circle at bottom right, rgba(255,255,255,0.08), transparent 18%),
+                  #500e16;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .dot {
+      position: absolute;
+      border-radius: 50%;
+      box-shadow: 0 0 18px rgba(255,255,255,0.18);
+      pointer-events: none;
+    }
+    #title {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      margin: 0;
+      color: #fff;
+      font-size: clamp(3rem, 10vw, 8rem);
+      text-align: center;
+      letter-spacing: 0.05em;
+      text-shadow: 0 0 16px rgba(255,255,255,0.25), 0 0 40px rgba(255,255,255,0.12);
+      animation: titleFloat 6s ease-in-out infinite alternate;
+      z-index: 1;
+      cursor: pointer;
+      transition: text-shadow 0.3s ease;
+    }
+    #title:hover {
+      text-shadow: 0 0 25px rgba(255,255,255,0.35), 0 0 60px rgba(255,255,255,0.2);
+    }
+    @keyframes titleFloat {
+      0% { transform: translate(-50%, -52%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.04); }
+      100% { transform: translate(-50%, -48%) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="background"></div>
+  <h1 id="title">La Negra</h1>
+  <script>
+    document.getElementById('title').addEventListener('click', () => {
+      window.location.href = 'page2.html';
+    });
+    const container = document.getElementById('background');
+    const dots = [];
+    const dotCount = 80;
+    const sizes = [4, 6, 8, 10, 14];
+    for (let i = 0; i < dotCount; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      const size = sizes[Math.floor(Math.random() * sizes.length)];
+      dot.style.width = `${size}px`;
+      dot.style.height = `${size}px`;
+      dot.style.left = `${Math.random() * 100}%`;
+      dot.style.top = `${Math.random() * 100}%`;
+      dot.style.background = `rgba(255,255,255,${0.08 + Math.random() * 0.22})`;
+      dot.dataset.vx = (Math.random() * 0.8 - 0.4).toFixed(3);
+      dot.dataset.vy = (Math.random() * 0.8 - 0.4).toFixed(3);
+      dot.dataset.speed = (0.25 + Math.random() * 0.55).toFixed(3);
+      container.appendChild(dot);
+      dots.push(dot);
+    }
+    function animate() {
+      for (const dot of dots) {
+        let x = parseFloat(dot.style.left);
+        let y = parseFloat(dot.style.top);
+        const vx = parseFloat(dot.dataset.vx);
+        const vy = parseFloat(dot.dataset.vy);
+        const speed = parseFloat(dot.dataset.speed);
+        x += vx * speed;
+        y += vy * speed;
+        if (x < -5) x = 105;
+        if (x > 105) x = -5;
+        if (y < -5) y = 105;
+        if (y > 105) y = -5;
+        dot.style.left = `${x}%`;
+        dot.style.top = `${y}%`;
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>

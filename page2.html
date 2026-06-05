@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Negra - Página 2</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #2b0718;
+      color: #fff;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+    #background {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.06), transparent 20%),
+                  radial-gradient(circle at bottom right, rgba(255,255,255,0.08), transparent 18%),
+                  #22020f;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .dot {
+      position: absolute;
+      border-radius: 50%;
+      box-shadow: 0 0 18px rgba(255,255,255,0.18);
+      pointer-events: none;
+    }
+    .letter {
+      position: fixed;
+      font-size: clamp(1.5rem, 4vw, 3.5rem);
+      color: rgba(255,255,255,0.6);
+      font-weight: bold;
+      letter-spacing: 0.1em;
+      text-shadow: 0 0 10px rgba(255,255,255,0.3);
+      pointer-events: none;
+      animation: fall linear forwards;
+      z-index: 1;
+    }
+    </style>
+  </head>
+  <body>
+    <div id="background"></div>
+    <button id="sound-button">🔊 Pausar</button>
+    <div id="container"></div>
+  <script>
+    const container = document.getElementById('container');
+    const soundButton = document.getElementById('sound-button');
+    (function(){
+        const canvas = document.createElement('canvas');
+        canvas.id = 'particles-canvas';
+        canvas.style.position = 'absolute';
+        canvas.style.inset = '0';
+        canvas.style.zIndex = '0';
+        container.appendChild(canvas);
+        const pctx = canvas.getContext('2d');
+        let W = 0, H = 0;
+        function resizeCanvas(){
+          const ratio = window.devicePixelRatio || 1;
+          const cssW = window.innerWidth;
+          const cssH = window.innerHeight;
+          canvas.width = Math.round(cssW * ratio);
+          canvas.height = Math.round(cssH * ratio);
+          canvas.style.width = cssW + 'px';
+          canvas.style.height = cssH + 'px';
+          pctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          W = cssW; H = cssH;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // gradiente base entre café y rojo
+        const brown = {r:139, g:90, b:43};
+        const red = {r:178, g:34, b:34};
+
+        class Particle{
+          constructor(){ this.reset(); }
+          reset(){
+            this.x = Math.random() * W;
+            this.y = Math.random() * H;
+            // velocidades iniciales bajas para movimiento tranquilo
+            this.vx = (Math.random() - 0.5) * 0.2;
+            this.vy = (Math.random() - 0.5) * 0.2;
+            this.r = 2 + Math.random() * 4;
+            this.alpha = 0.6 + Math.random() * 0.3;
+            const t = Math.random();
+            this.color = {
+              r: Math.round(brown.r * (1-t) + red.r * t),
+              g: Math.round(brown.g * (1-t) + red.g * t),
+              b: Math.round(brown.b * (1-t) + red.b * t)
+            };
+            this.lastSound = 0;
+            // propiedades para movimiento suave y extendido
+            this.angle = Math.random() * Math.PI * 2;
+            this.noiseOffset = Math.random() * 10;
+            this.speedLimit = 0.45;
+          }
+          update(dt){
+            // tiempo lento para campos de flujo suaves
+            const now = performance.now();
+            const t = now * 0.00012;
+            // cambiar ángulo muy despacio usando una función armónica
+            this.angle += Math.cos(this.noiseOffset + t) * 0.0012;
+            // flujo suave a partir del ángulo
+            const flowX = Math.cos(this.angle) * 0.035;
+            const flowY = Math.sin(this.angle) * 0.035;
+            // añadir pequeña deriva aleatoria
+            this.vx += flowX + (Math.random() - 0.5) * 0.01;
+            this.vy += flowY + (Math.random() - 0.5) * 0.01;
+            // suavizar velocidades (lerp-like)
+            this.vx *= 0.993; this.vy *= 0.993;
+            // limitar velocidad para mantener sensación tranquila
+            const speed = Math.hypot(this.vx, this.vy);
+            if(speed > this.speedLimit){ const s = this.speedLimit / speed; this.vx *= s; this.vy *= s; }
+            // actualizar posición (escala con dt)
+            this.x += this.vx * dt * 0.02;
+            this.y += this.vy * dt * 0.02;
+            // envolver bordes suavemente para permitir recorrido completo
+            if(this.x < -30) this.x = W + 30;
+            if(this.x > W + 30) this.x = -30;
+            if(this.y < -30) this.y = H + 30;
+            if(this.y > H + 30) this.y = -30;
+            // emitir burbuja menos frecuente y solo si se mueve con claridad
+            try{
+              const nowMs = performance.now();
+              const sp = Math.hypot(this.vx, this.vy);
+              if(sp > 0.09 && (nowMs - this.lastSound) > 220){ playBubble(); this.lastSound = nowMs; }
+            }catch(e){}
+          }
+          draw(ctx){
+            ctx.beginPath();
+            ctx.fillStyle = `rgba(${this.color.r},${this.color.g},${this.color.b},${this.alpha})`;
+            ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }
+
+        // crear muchas partículas dispersas
+        const particles = [];
+        const PARTICLE_COUNT = Math.max(80, Math.floor((window.innerWidth*window.innerHeight)/8000));
+        for(let i=0;i<PARTICLE_COUNT;i++) particles.push(new Particle());
+
+        function playBubble(){
+          try{
+            if(!soundEnabled) return;
+            const now = audioContext.currentTime;
+            const o = audioContext.createOscillator();
+            const g = audioContext.createGain();
+            o.type = 'sine';
+            o.frequency.value = 300 + Math.random() * 900;
+            g.gain.setValueAtTime(0.01 + Math.random()*0.02, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12 + Math.random()*0.18);
+            o.connect(g); g.connect(masterGain);
+            o.start(now); o.stop(now + 0.2 + Math.random()*0.25);
+          }catch(e){}
+        }
+
+        let last = performance.now();
+        function loop(now){
+          const dt = now - last; last = now;
+          pctx.clearRect(0,0,W,H);
+          for(const p of particles){ p.update(dt); p.draw(pctx); }
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+
+        window.addEventListener('resize', ()=>{
+          clearTimeout(window._particleResizeTimer);
+          window._particleResizeTimer = setTimeout(()=>{
+            resizeCanvas();
+            // ajustar cantidad de partículas según pantalla
+            const desired = Math.max(80, Math.floor((window.innerWidth*window.innerHeight)/8000));
+            while(particles.length < desired) particles.push(new Particle());
+            while(particles.length > desired) particles.pop();
+          }, 200);
+        });
+      })();
+    // Iniciar pad y programar golpes suaves
+    startAmbientPad();
+    const bowlInterval = setInterval(() => {
+      if (soundEnabled) strikeBowl();
+    }, 12000 + Math.random() * 8000);
+
+    // Intentar asegurar resume en navegadores que requieren interacción
+    function ensureAudioStarted() {
+      if (audioContext.state === 'suspended') audioContext.resume();
+      document.removeEventListener('click', ensureAudioStarted);
+    }
+    document.addEventListener('click', ensureAudioStarted);
+
+    // Control de pausa: atenuar masterGain
+    soundButton.addEventListener('click', function() {
+      soundEnabled = !soundEnabled;
+      soundButton.textContent = soundEnabled ? '🔊 Pausar' : '🔇 Reanudar';
+      const now = audioContext.currentTime;
+      if (soundEnabled) {
+        if (audioContext.state === 'suspended') audioContext.resume();
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(0.0001, now);
+        masterGain.gain.exponentialRampToValueAtTime(0.08, now + 1.2);
+      } else {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+      }
+    });
+    
+    
+  </script>
+</body>
+</html>
